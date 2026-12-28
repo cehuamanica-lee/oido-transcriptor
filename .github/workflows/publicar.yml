@@ -1,0 +1,79 @@
+name: Publicar
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/publicar.yml"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Construir modelos
+        run: |
+          pip install onnx==1.24.0 numpy==2.5.3
+          REPO=$PWD
+          R=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          mkdir -p $RUNNER_TEMP/m $RUNNER_TEMP/b models vendor
+          cd $RUNNER_TEMP/m
+          for f in base small; do curl -fsSL $R/asr-models/sherpa-onnx-whisper-$f.tar.bz2 | tar xj; done
+          curl -fsSLO $R/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+          curl -fsSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.24.3.tgz | tar xz
+          cd $RUNNER_TEMP/b
+          cp ../m/sherpa-onnx-whisper-base/base-encoder.int8.onnx base-enc.onnx
+          cp ../m/sherpa-onnx-whisper-small/small-encoder.int8.onnx small-enc.onnx
+          sed "s#/tmp/m/#$RUNNER_TEMP/m/#g" $REPO/herramientas/build_dec.py > build_dec.py
+          sed -e "s#/tmp/m/#$RUNNER_TEMP/m/#g" -e "s#/home/claude/app/models/#$REPO/models/#" -e "s#package/dist/#$RUNNER_TEMP/m/package/dist/#" $REPO/herramientas/pack.py > pack.py
+          python build_dec.py
+          python pack.py
+          sed "/sourceMappingURL/d" ../m/package/dist/ort.wasm.bundle.min.mjs > $REPO/vendor/ort.js
+      - name: Comprobar que son identicos a los probados
+        run: |
+          cat > $RUNNER_TEMP/check.py <<'EOF'
+          import gzip,hashlib,json
+          want={"ort-wasm":"be0e129949062ad50290ef94683fac8be5bb6156f709e030b7a5f1661a2f6c17",
+          "base-enc":"0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11",
+          "base-dec":"abbeec799d730d0aff9949a54824b8e20566659e7c24514af59165f338ae6f0b",
+          "small-enc":"4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9",
+          "small-dec":"6b0c2cfb2ec5958f387b5e4f2d7adf09e14ce2fb77040d795c681a4ecef40b58",
+          "speaker":"53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b"}
+          m=json.load(open("models/manifest.json"))["files"]
+          bad=[k for k,v in want.items() if hashlib.sha256(gzip.decompress(b"".join(open("models/"+p["file"],"rb").read() for p in m[k]["parts"]))).hexdigest()!=v]
+          for f,v in [("models/tokens.json","e47c229c09276559f444287c94480ab878620cd052debf17844381da3b89c02e"),("vendor/ort.js","4531c8a40fd3cfd8335ec94e00b35e4e5a1b2c29be0a461b0f8ddb3e8b9d7d09")]:
+              if hashlib.sha256(open(f,"rb").read()).hexdigest()!=v: bad.append(f)
+          print("distintos:",bad)
+          raise SystemExit(1 if bad else 0)
+          EOF
+          python $RUNNER_TEMP/check.py
+      - name: Guardar en el repositorio
+        run: |
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models vendor .nojekyll
+          git update-index --chmod=+x iniciar.command
+          chmod +x iniciar.command
+          git diff --cached --quiet || git commit -m "Modelos y motor incluidos"
+          git push
+      - name: Crear paquete completo y Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p $RUNNER_TEMP/p/oido
+          git archive HEAD | tar x -C $RUNNER_TEMP/p/oido
+          rm -rf $RUNNER_TEMP/p/oido/.github
+          (cd $RUNNER_TEMP/p && zip -qr $RUNNER_TEMP/Oido-completo.zip oido)
+          gh release create v1.0 $RUNNER_TEMP/Oido-completo.zip --title "Oido 1.0 (completo)" --notes "Descarga Oido-completo.zip, descomprime y abre Iniciar-Windows.bat (Windows) o iniciar.command (Mac). Incluye los modelos Rapido y Preciso."
+          echo "SITE=$RUNNER_TEMP/p/oido" >> $GITHUB_ENV
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE }}
+      - uses: actions/deploy-pages@v4
