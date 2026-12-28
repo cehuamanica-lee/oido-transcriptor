@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Oído</title>
+<meta name="claude:search" content="Oído transcribe audios en español (MP3, WAV y otros) dentro del navegador, sin subirlos a ningún servidor. Permite separar hablantes, corregir el texto escuchando el audio y exportar a Word, PDF o subtítulos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1a1210);
+  --fg:light-dark(#1a1210,#f7ece8);
+  --muted:light-dark(#685852,#bfaba4);
+  --soft:light-dark(#ffd9cf,#3b2620);
+  --line:light-dark(#e8d9d4,#43302a);
+  --field:light-dark(#ff5a36,#cc3d1b);
+  --on-field:light-dark(#1a1210,#ffffff);
+  --solid:light-dark(#1a1210,#f7ece8);
+  --on-solid:light-dark(#ffffff,#1a1210);
+  --acc:#1437ff;
+  --acc-ink:light-dark(#1437ff,#9dadff);
+  --acc-wash:light-dark(#dfe4ff,#27307a);
+  --danger:light-dark(#a3210a,#ff9d85);
+  --display:"Familjen Grotesk","Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 var(--body);overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0}
+a{color:var(--acc-ink)}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding-inline:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico.fill{fill:currentColor;stroke:none}
+.note{color:var(--muted);font-size:.875rem}
+.error{color:var(--danger);font-size:.9375rem}
+:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
+.field :focus-visible,.player :focus-visible{outline-color:var(--on-field)}
+
+button,select,input,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;min-height:44px;width:100%;max-width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);padding:8px 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:999px;background:transparent;font-weight:600;font-size:.9375rem;line-height:1.2;cursor:pointer;text-decoration:none;color:var(--fg);overflow-wrap:normal}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{filter:brightness(1.15)}
+.btn.solid{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.btn.icon{padding:0;width:44px}
+.btn[aria-pressed=true]{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.danger{color:var(--danger)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Campo superior */
+.field{background:var(--field);color:var(--on-field)}
+.field a{color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px}
+.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:700 1.6rem/1 var(--display);text-decoration:none}
+.brand svg{width:30px;height:24px;fill:currentColor}
+#busy{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:.875rem;text-align:right}
+.hero{padding-bottom:20px}
+.hero h1{font-size:clamp(2.1rem,7vw,4.2rem);max-width:16ch;margin-top:8px}
+.drop{margin-top:8px;border:2px dashed transparent;border-radius:16px;cursor:pointer;margin-inline:-8px;padding:6px}
+.drop.over{border-color:var(--on-field);background:rgba(255,255,255,.18)}
+#heroWave{display:block;width:100%;height:120px;color:light-dark(#1a1210,#1a1210)}
+.caption{font-weight:600;font-size:.9375rem;min-height:1.55em}
+.hero .row{margin-top:12px}
+.hero .btn{border-color:var(--on-field);color:var(--on-field)}
+.hero .btn.solid{background:#1a1210;border-color:#1a1210;color:#fff}
+.hero .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.hero .btn:hover{background:rgba(255,255,255,.2)}
+.hero .btn.solid:hover{background:#38241f}
+.hero .btn.primary:hover{background:#0b27d0}
+#go{flex:1 1 230px;white-space:nowrap;max-width:320px;min-height:52px;font-size:1.0625rem}
+#pick{min-height:52px}
+.hero .note{color:inherit;margin-top:12px}
+
+.head-t{padding-bottom:4px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;font-size:.9375rem;text-decoration:none}
+.head-t h1{font-size:clamp(1.6rem,4.5vw,2.6rem)}
+#title{all:unset;cursor:pointer;display:inline}
+#title:focus-visible{outline:3px solid var(--on-field)}
+#title .ico{margin-left:8px;vertical-align:baseline;width:.7em;height:.7em}
+#meta{font-size:.875rem;font-weight:500;margin-top:4px}
+
+/* Reproductor */
+.player{position:sticky;top:0;z-index:5;background:var(--field);color:var(--on-field);padding:4px 0 8px}
+#wave{display:block;width:100%;height:64px;cursor:pointer;touch-action:none;color:#1a1210}
+.controls{display:flex;align-items:center;gap:4px;margin-top:4px}
+.player .btn{border-color:transparent;color:var(--on-field)}
+.player .btn:hover{background:rgba(255,255,255,.2)}
+.player #play{width:48px;height:48px;background:var(--acc);border-color:#fff;color:#fff}
+#time{font-variant-numeric:tabular-nums;font-weight:600;font-size:.875rem;margin-left:6px;line-height:1.3;overflow-wrap:normal}
+#speed{width:auto;min-width:76px;margin-left:auto;background:transparent;color:var(--on-field);border-color:var(--on-field);padding-inline:8px}
+#speed option{background:var(--bg);color:var(--fg)}
+#noaudio{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.875rem;font-weight:500}
+#noaudio .btn{border-color:var(--on-field)}
+
+/* Inicio */
+#home{display:grid;gap:36px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"queue" "opts" "lib"}
+#queueSec{grid-area:queue}#optsSec{grid-area:opts}#libSec{grid-area:lib}
+@media(min-width:900px){
+  #home{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px;grid-template-rows:auto 1fr;grid-template-areas:"queue opts" "lib opts";align-items:start}
+  #home.noqueue{grid-template-areas:"lib opts" "lib opts"}
+}
+.opts{background:var(--soft);border-radius:16px;padding:16px;margin-top:12px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.opts label,.lbl{font-weight:600;font-size:.875rem;display:block;margin-bottom:4px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes label{position:relative;display:block;margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);border:2px solid transparent;cursor:pointer;min-height:44px}
+.modes input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.modes label:has(:checked){border-color:var(--fg)}
+.modes label:has(:focus-visible){outline:3px solid var(--acc-ink)}
+.modes b{display:block;font:700 1.05rem/1.2 var(--display)}
+.modes small{display:block;font-size:.8125rem;font-weight:400;color:var(--muted);line-height:1.35}
+
+ul.list{list-style:none;margin:12px 0 0;padding:0}
+.job,.item{border-top:1px solid var(--line);padding:14px 0}
+.job .name,.item .name{font-weight:600}
+.job .status{font-size:.875rem;color:var(--muted)}
+.job progress{display:block;width:100%;height:8px;margin:8px 0;border:0;border-radius:8px;overflow:hidden;appearance:none;background:var(--soft)}
+.job progress::-webkit-progress-bar{background:var(--soft)}
+.job progress::-webkit-progress-value{background:var(--acc)}
+.job progress::-moz-progress-bar{background:var(--acc)}
+.live{max-height:9.5em;overflow:auto;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.9375rem}
+.live p+p{margin-top:4px}
+.live time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8125rem;margin-right:8px}
+.job .row{margin-top:8px}
+.item{display:flex;gap:8px;align-items:flex-start}
+.item a.open{flex:1;min-width:0;min-height:44px;color:inherit;text-decoration:none;display:block}
+.item a.open:hover .name{text-decoration:underline}
+.item .name{display:block;font-family:var(--display);font-size:1.1rem;line-height:1.3}
+.item .note,.item .snippet{display:block}
+.item .snippet{font-size:.875rem;margin-top:2px}
+mark{background:var(--soft);color:inherit;border-radius:3px}
+.empty{background:var(--soft);border-radius:16px;padding:20px 16px;margin-top:12px}
+
+/* Transcripción */
+#view{padding-block:12px 72px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs .btn{flex:1 1 auto;white-space:nowrap;padding-inline:10px}
+.cols{display:block}
+aside{display:grid;gap:32px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools .btn{padding-inline:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.9375rem;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;min-height:0;accent-color:var(--acc);flex:none}
+.seg-switch{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg-switch .btn{border:0;min-height:40px}
+.findbar{background:var(--soft);border-radius:14px;padding:12px;margin-top:10px;display:grid;gap:8px}
+.findbar .row input{flex:1 1 150px;width:auto;min-width:0}
+.findbar .btn{background:var(--bg)}
+#speakers{margin-top:8px}
+#speakers .btn{font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--c,var(--muted))}
+#text{margin-top:8px}
+.blk{padding:6px 0 10px;content-visibility:auto;contain-intrinsic-size:auto 100px}
+.blk .bh{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px}
+.bh button{background:none;border:0;cursor:pointer;min-height:44px;min-width:44px;padding:0 4px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;font-size:.875rem}
+.bh .t{font-variant-numeric:tabular-nums;color:var(--muted);justify-content:flex-start;font-weight:500}
+.bh .spk{font-weight:600}
+.blk p{font-size:1.0625rem;line-height:1.7;max-width:68ch;padding-inline:4px}
+#text.segments .blk{border-top:1px solid var(--line)}
+#text.notimes .t{display:none}
+.s{cursor:pointer;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;scroll-margin:200px}
+.s:hover{background:var(--soft)}
+.s.low{text-decoration:underline dotted light-dark(#c2401f,#ff9d85);text-decoration-thickness:2px;text-underline-offset:4px}
+.s.on{background:var(--acc-wash);box-shadow:0 0 0 2px var(--acc-wash)}
+#text.editing .s{cursor:text;background:var(--soft);outline:1px dashed var(--muted);outline-offset:1px;padding:1px 2px}
+#text.editing .s:focus{background:var(--bg);outline:2px solid var(--acc-ink)}
+#text.editing .s:empty{display:inline-block;min-width:4em}
+::highlight(found){background:#ffd35c;color:#1a1210}
+::highlight(current){background:#1437ff;color:#fff}
+
+.formats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.fmt{background:var(--soft);border-radius:14px;padding:10px 12px}
+.fmt b{font:700 1.05rem var(--display);display:block}
+.fmt .note{display:block;margin-bottom:8px;line-height:1.3}
+.fmt .row{flex-wrap:nowrap;gap:6px}
+.fmt .btn{background:var(--bg);padding-inline:10px}
+#zipAll{margin-top:10px;width:100%}
+
+.ai-actions{display:grid;gap:10px;margin-top:12px}
+.ai-actions .row input,.ai-actions .row select{flex:1 1 140px;width:auto;min-width:0}
+.result{border-top:1px solid var(--line);padding:14px 0}
+.result .md{margin:8px 0;font-size:.9875rem}
+.md p,.md ul,.md ol{margin:0 0 8px}
+.md ul,.md ol{padding-left:22px}
+.md h4{margin:12px 0 4px;font:700 1rem var(--display)}
+.change{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;min-height:44px;content-visibility:auto;contain-intrinsic-size:auto 80px}
+.change input{width:20px;height:20px;min-height:0;flex:none;margin-top:3px;accent-color:var(--acc)}
+.change del{color:var(--muted);display:block}
+.change ins{text-decoration:none;display:block;font-weight:500}
+
+@media(min-width:900px){
+  .tabs{display:none}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:start}
+  #view{padding-top:20px}
+  .cols>aside{position:sticky;top:132px;max-height:calc(100vh - 144px);overflow:auto;padding:4px}
+}
+@media(max-width:899px){
+  .cols[data-tab=texto]>aside,.cols:not([data-tab=texto])>#textPanel{display:none}
+  .cols[data-tab=exportar] #claudeSec,.cols[data-tab=claude] #exportSec{display:none}
+}
+
+dialog{border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--fg);width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(26,18,16,.6)}
+dialog h2{margin-bottom:14px}
+dialog .row{justify-content:flex-end;margin-top:16px}
+dialog .choices{display:grid;gap:8px}
+dialog .choices .btn{justify-content:flex-start}
+dialog textarea{min-height:180px;resize:vertical}
+#toast{position:fixed;z-index:20;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:440px;background:var(--solid);color:var(--on-solid);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;font-size:.9375rem;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#toast .btn{color:inherit;border-color:currentColor;flex:none}
+#toast .btn:hover{background:transparent}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-rew" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 2.5v4.6h4.6"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.4M17 2.5v4.6h-4.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<header class="field">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="#inicio">
+        <svg viewBox="0 0 30 24" aria-hidden="true"><rect x="0" y="9" width="4" height="6" rx="2"/><rect x="6.5" y="4" width="4" height="16" rx="2"/><rect x="13" y="0" width="4" height="24" rx="2"/><rect x="19.5" y="6" width="4" height="12" rx="2"/><rect x="26" y="10" width="4" height="4" rx="2"/></svg>
+        Oído
+      </a>
+      <a id="busy" href="#inicio" hidden></a>
+    </div>
+
+    <div id="heroHome" class="hero">
+      <h1>Tu audio en español, por escrito</h1>
+      <div id="drop" class="drop">
+        <canvas id="heroWave" aria-hidden="true"></canvas>
+        <p id="caption" class="caption">Arrastra aquí tus MP3 o WAV, o elígelos.</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="pick">Elegir audios</button>
+          <button type="button" class="btn primary" id="go" hidden>Transcribir</button>
+        </div>
+      </div>
+      <input type="file" id="file" class="sr" tabindex="-1" aria-label="Archivos de audio" multiple accept=".mp3,.wav,.m4a,.ogg,.opus,.aac,.flac,.mp4,.webm,audio/*">
+      <p class="note">El audio se procesa en este dispositivo y no se sube a ningún sitio.</p>
+    </div>
+
+    <div id="heroT" class="head-t" hidden>
+      <a class="back" href="#inicio"><svg class="ico"><use href="#i-back"/></svg>Inicio y biblioteca</a>
+      <h1><button type="button" id="title" title="Cambiar nombre"></button></h1>
+      <p id="meta"></p>
+    </div>
+  </div>
+</header>
+
+<div id="player" class="player" hidden>
+  <div class="wrap">
+    <canvas id="wave" tabindex="0" role="slider" aria-label="Posición en el audio" aria-valuemin="0"></canvas>
+    <div class="controls" id="controls">
+      <button type="button" class="btn icon" id="rew" aria-label="Retroceder 10 segundos"><svg class="ico"><use href="#i-rew"/></svg></button>
+      <button type="button" class="btn icon" id="play" aria-label="Reproducir"><svg class="ico"><use href="#i-play"/></svg></button>
+      <button type="button" class="btn icon" id="fwd" aria-label="Avanzar 10 segundos"><svg class="ico"><use href="#i-fwd"/></svg></button>
+      <span id="time"></span>
+      <select id="speed" aria-label="Velocidad">
+        <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+      </select>
+    </div>
+    <div id="noaudio" hidden>
+      <span>El audio no está guardado en este navegador.</span>
+      <button type="button" class="btn" id="attach">Volver a elegirlo</button>
+      <input type="file" id="attachFile" class="sr" tabindex="-1" aria-label="Audio de esta transcripción" accept="audio/*,.mp3,.wav">
+    </div>
+  </div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+
+<main id="home" class="wrap noqueue">
+  <section id="queueSec" hidden aria-labelledby="hq">
+    <h2 id="hq">En esta sesión</h2>
+    <p class="note" id="keep" hidden>Mantén esta pantalla abierta mientras transcribe.</p>
+    <ul class="list" id="queue"></ul>
+  </section>
+
+  <section id="optsSec" aria-labelledby="ho">
+    <h2 id="ho">Opciones</h2>
+    <form class="opts" id="opts" onsubmit="return false">
+      <fieldset>
+        <legend class="lbl">Modo</legend>
+        <div class="modes" id="modes"></div>
+      </fieldset>
+      <div><label for="language">Idioma del audio</label>
+        <select id="language">
+          <option value="es">Español</option><option value="auto">Detectar</option><option value="en">Inglés</option>
+          <option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option>
+        </select></div>
+      <div><label for="spk">Hablantes</label>
+        <select id="spk">
+          <option value="0">No separar</option><option value="auto">Detectar cuántos son</option>
+          <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+          <option value="6">6</option><option value="7">7</option><option value="8">8</option>
+        </select></div>
+      <div><label for="vocab">Nombres y siglas</label>
+        <input id="vocab" type="text" autocomplete="off" placeholder="Ej.: Quispe, SUNAT, Huancayo">
+        <p class="note">Ayudan a que se escriban bien.</p></div>
+    </form>
+  </section>
+
+  <section id="libSec" aria-labelledby="hl">
+    <h2 id="hl">Biblioteca</h2>
+    <p class="note" id="nopersist" hidden>Este navegador no permite guardar: las transcripciones se perderán al cerrar la página.</p>
+    <input type="search" id="libSearch" placeholder="Buscar en nombres y texto" aria-label="Buscar en la biblioteca" hidden style="margin-top:12px">
+    <ul class="list" id="library"></ul>
+    <div class="empty" id="libEmpty" hidden></div>
+  </section>
+</main>
+
+<main id="view" class="wrap" hidden>
+  <div class="tabs" id="tabs">
+    <button type="button" class="btn" data-tab="texto" aria-pressed="true">Texto</button>
+    <button type="button" class="btn" data-tab="exportar" aria-pressed="false">Exportar</button>
+    <button type="button" class="btn" data-tab="claude" aria-pressed="false" id="claudeTab" hidden>Con Claude</button>
+  </div>
+  <div class="cols" id="cols" data-tab="texto">
+    <div id="textPanel" data-panel>
+      <div class="tools">
+        <button type="button" class="btn" id="findBtn" aria-expanded="false"><svg class="ico"><use href="#i-search"/></svg>Buscar</button>
+        <button type="button" class="btn" id="editBtn" aria-pressed="false"><svg class="ico"><use href="#i-edit"/></svg>Editar</button>
+        <button type="button" class="btn icon" id="undo" aria-label="Deshacer" title="Deshacer" disabled><svg class="ico"><use href="#i-undo"/></svg></button>
+        <button type="button" class="btn" id="copyAll" aria-label="Copiar todo" title="Copiar todo"><svg class="ico"><use href="#i-copy"/></svg>Copiar</button>
+      </div>
+      <div class="findbar" id="findbar" hidden>
+        <div class="row">
+          <input type="search" id="find" placeholder="Buscar" aria-label="Buscar en el texto">
+          <span id="findCount" class="note" aria-live="polite"></span>
+          <button type="button" class="btn icon" id="prev" aria-label="Coincidencia anterior"><svg class="ico"><use href="#i-up"/></svg></button>
+          <button type="button" class="btn icon" id="next" aria-label="Coincidencia siguiente"><svg class="ico"><use href="#i-down"/></svg></button>
+        </div>
+        <div class="row">
+          <input type="text" id="repl" placeholder="Reemplazar con" aria-label="Reemplazar con">
+          <button type="button" class="btn" id="replOne">Reemplazar</button>
+          <button type="button" class="btn" id="replAll">Todo</button>
+        </div>
+      </div>
+      <div class="tools" style="margin-top:8px;column-gap:16px">
+        <div class="seg-switch" role="group" aria-label="Vista">
+          <button type="button" class="btn" data-view="paragraphs">Párrafos</button>
+          <button type="button" class="btn" data-view="segments">Segmentos</button>
+        </div>
+        <label class="check"><input type="checkbox" id="hideTimes">Ocultar horas</label>
+      </div>
+      <div class="row" id="speakers"></div>
+      <p class="note" id="hint"></p>
+      <div id="text"></div>
+    </div>
+
+    <aside data-panel>
+      <section id="exportSec" aria-labelledby="he">
+        <h2 id="he">Exportar</h2>
+        <div class="row" style="column-gap:16px;margin-top:6px">
+          <label class="check"><input type="checkbox" id="xTimes" checked>Con horas</label>
+          <label class="check"><input type="checkbox" id="xSpk" checked>Con hablantes</label>
+        </div>
+        <p class="note" id="saveNote"></p>
+        <div class="formats" id="formats"></div>
+        <button type="button" class="btn solid" id="zipAll">Todo (.zip)</button>
+      </section>
+
+      <section id="claudeSec" aria-labelledby="hc" hidden>
+        <h2 id="hc">Con Claude</h2>
+        <p class="note">Estas funciones sí envían el texto (no el audio) a Claude.</p>
+        <div class="ai-actions">
+          <div class="row">
+            <button type="button" class="btn" data-ai="resumen">Resumen</button>
+            <button type="button" class="btn" data-ai="puntos">Puntos clave y tareas</button>
+            <button type="button" class="btn" data-ai="corregir">Corregir puntuación y ortografía</button>
+          </div>
+          <div class="row">
+            <select id="toLang" aria-label="Traducir a">
+              <option>inglés</option><option>portugués</option><option>francés</option><option>italiano</option><option>alemán</option><option>chino</option>
+            </select>
+            <button type="button" class="btn" data-ai="traducir">Traducir</button>
+          </div>
+          <form class="row" id="askForm">
+            <input type="text" id="question" placeholder="Tu pregunta" aria-label="Pregunta a la transcripción">
+            <button type="submit" class="btn" data-ai="preguntar">Preguntar</button>
+          </form>
+        </div>
+        <div id="aiRun" hidden class="result">
+          <div class="row" style="justify-content:space-between"><b id="aiStatus" role="status"></b><button type="button" class="btn" id="aiStop">Detener</button></div>
+          <p class="note" id="aiOther"></p>
+          <div class="md" id="aiLive"></div>
+        </div>
+        <p class="error" id="aiError" role="alert"></p>
+        <div id="proposal"></div>
+        <div id="results"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button" class="btn" hidden></button></div>
+<script type="module" src="ui.js"></script>
+</body>
+</html>
